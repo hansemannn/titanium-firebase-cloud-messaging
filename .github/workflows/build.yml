@@ -1,0 +1,81 @@
+name: Build module
+
+on:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+env:
+  TITANIUM_SDK_VERSION: 14.0.1.GA
+
+jobs:
+  android:
+    name: Android
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 25
+
+      - name: Install Titanium CLI and SDK
+        run: |
+          npm install -g titanium
+          ti sdk install "$TITANIUM_SDK_VERSION"
+          ti config android.sdkPath "$ANDROID_HOME"
+
+      - name: Build Android module
+        working-directory: android
+        run: ti build -p android --build-only
+
+      - uses: actions/upload-artifact@v5
+        with:
+          name: android-module
+          path: android/dist/*.zip
+          if-no-files-found: error
+
+  ios:
+    name: iOS
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+
+      - name: Install Titanium CLI and SDK
+        run: |
+          npm install -g titanium
+          ti sdk install "$TITANIUM_SDK_VERSION"
+
+      # ios/titanium.xcconfig holds the SDK path that Xcode uses.
+      # Point it to the SDK that this workflow installed.
+      - name: Set Titanium SDK version in titanium.xcconfig
+        run: |
+          sed -i '' "s/^TITANIUM_SDK_VERSION *=.*/TITANIUM_SDK_VERSION = $TITANIUM_SDK_VERSION/" ios/titanium.xcconfig
+          grep -x "TITANIUM_SDK_VERSION = $TITANIUM_SDK_VERSION" ios/titanium.xcconfig
+
+      - name: Build iOS module
+        working-directory: ios
+        run: ti build -p ios --build-only
+
+      - uses: actions/upload-artifact@v5
+        with:
+          name: ios-module
+          path: |
+            ios/dist/*.zip
+            ios/*.zip
+          if-no-files-found: error

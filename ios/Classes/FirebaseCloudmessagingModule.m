@@ -53,13 +53,32 @@
 - (void)subscribeToTopic:(id)topic
 {
   ENSURE_SINGLE_ARG(topic, NSString);
-  [[FIRMessaging messaging] subscribeToTopic:topic];
+  [[FIRMessaging messaging] subscribeToTopic:topic
+                                  completion:^(NSError *_Nullable error) {
+                                    [self fireTopicEvent:@"subscribe" error:error];
+                                  }];
 }
 
 - (void)unsubscribeFromTopic:(id)topic
 {
   ENSURE_SINGLE_ARG(topic, NSString);
-  [[FIRMessaging messaging] unsubscribeFromTopic:topic];
+  [[FIRMessaging messaging] unsubscribeFromTopic:topic
+                                      completion:^(NSError *_Nullable error) {
+                                        [self fireTopicEvent:@"unsubscribe" error:error];
+                                      }];
+}
+
+- (void)fireTopicEvent:(NSString *)name error:(NSError *)error
+{
+  if (![self _hasListeners:name]) {
+    return;
+  }
+
+  NSMutableDictionary *event = [NSMutableDictionary dictionaryWithObject:@(error == nil) forKey:@"success"];
+  if (error != nil) {
+    event[@"error"] = [error localizedDescription];
+  }
+  [self fireEvent:name withObject:event];
 }
 
 - (void)fetchToken:(id)callback

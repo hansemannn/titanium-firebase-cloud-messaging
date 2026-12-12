@@ -369,11 +369,13 @@ Matches `didReceiveMessage`'s background/killed-state timing to iOS: fires on no
 `error` (Android only)
   - `error` (String): Error during token registration or user denied `registerForPushNotifications`
 
-`subscribe` (Android only)
+`subscribe`
   - `success` (Boolean): Successfully subscribed
+  - `error` (String): Error message if the subscription failed
 
-`unsubscribe` (Android only)
+`unsubscribe`
   - `success` (Boolean): Successfully unsubscribed
+  - `error` (String): Error message if unsubscribing failed
 
 `tokenRemoved` (Android only)
   - `success` (Boolean): Successfully removed token

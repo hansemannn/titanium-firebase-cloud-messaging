@@ -166,6 +166,9 @@ public class CloudMessagingModule extends KrollModule {
         FirebaseMessaging.getInstance().subscribeToTopic(topic).addOnCompleteListener(task -> {
             KrollDict data = new KrollDict();
             data.put("success", task.isSuccessful());
+            if (!task.isSuccessful() && task.getException() != null) {
+                data.put("error", task.getException().getMessage());
+            }
             fireEvent("subscribe", data);
         });
         Log.d(LCAT, "subscribe to " + topic);
@@ -176,6 +179,9 @@ public class CloudMessagingModule extends KrollModule {
         FirebaseMessaging.getInstance().unsubscribeFromTopic(topic).addOnCompleteListener(task -> {
             KrollDict data = new KrollDict();
             data.put("success", task.isSuccessful());
+            if (!task.isSuccessful() && task.getException() != null) {
+                data.put("error", task.getException().getMessage());
+            }
             fireEvent("unsubscribe", data);
         });
         Log.d(LCAT, "unsubscribe from " + topic);
